@@ -66,7 +66,7 @@ class ProgramModel(torch.nn.Module):
             torch.zeros(C - 1, K), requires_grad=variant == "film")
 
     def dials(self):
-        ref = torch.zeros(1, self.K)                             # Rest: gamma = 1, beta = 0
+        ref = self.log_gamma.new_zeros(1, self.K)                             # Rest: gamma = 1, beta = 0
         gamma = torch.exp(torch.cat([ref, self.log_gamma]))     # (C, K)
         beta = torch.cat([ref, self.beta])                      # (C, K)
         return gamma, beta
