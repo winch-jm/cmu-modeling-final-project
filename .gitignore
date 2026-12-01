@@ -225,3 +225,7 @@ data/raw/*
 
 notebooks/project_data/*
 *.tar.gz
+
+/project_data/
+/results/evaluation/
+/scGenePT_GO_BP_*.h5ad
