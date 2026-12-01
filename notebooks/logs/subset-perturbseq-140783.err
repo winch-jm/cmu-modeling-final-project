@@ -1,0 +1,244 @@
+[NbConvertApp] Converting notebook SubsetPerturbSEQ.ipynb to notebook
+/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbformat/__init__.py:96: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.
+  validate(nb)
+Traceback (most recent call last):
+  File "/home/jwinchel/miniconda3/envs/rctd/bin/jupyter-nbconvert", line 7, in <module>
+    sys.exit(main())
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/jupyter_core/application.py", line 284, in launch_instance
+    super().launch_instance(argv=argv, **kwargs)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/traitlets/config/application.py", line 1080, in launch_instance
+    app.start()
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 420, in start
+    self.convert_notebooks()
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 597, in convert_notebooks
+    self.convert_single_notebook(notebook_filename)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 563, in convert_single_notebook
+    output, resources = self.export_single_notebook(
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 487, in export_single_notebook
+    output, resources = self.exporter.from_filename(
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 201, in from_filename
+    return self.from_file(f, resources=resources, **kw)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 220, in from_file
+    return self.from_notebook_node(
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/notebook.py", line 36, in from_notebook_node
+    nb_copy, resources = super().from_notebook_node(nb, resources, **kw)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 154, in from_notebook_node
+    nb_copy, resources = self._preprocess(nb_copy, resources)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 353, in _preprocess
+    nbc, resc = preprocessor(nbc, resc)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/preprocessors/base.py", line 48, in __call__
+    return self.preprocess(nb, resources)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/preprocessors/execute.py", line 103, in preprocess
+    self.preprocess_cell(cell, resources, index)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/preprocessors/execute.py", line 124, in preprocess_cell
+    cell = self.execute_cell(cell, index, store_history=True)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/jupyter_core/utils/__init__.py", line 165, in wrapped
+    return loop.run_until_complete(inner)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/asyncio/base_events.py", line 649, in run_until_complete
+    return future.result()
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbclient/client.py", line 1062, in async_execute_cell
+    await self._check_raise_for_error(cell, cell_index, exec_reply)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbclient/client.py", line 918, in _check_raise_for_error
+    raise CellExecutionError.from_cell_and_msg(cell, exec_reply_content)
+nbclient.exceptions.CellExecutionError: An error occurred while executing the following cell:
+------------------
+# Subset the merged pseudobulk object for the selected benchmark targets.
+# Keep every available donor/guide replicate for the three conditions, plus NTC controls.
+pseudobulk_path = data_dir / 'GWCD4i.pseudobulk_merged.h5ad'
+pseudobulk_out = benchmark_dir / 'GWCD4i.pseudobulk_benchmark_subset.h5ad'
+pseudobulk_test_out = benchmark_dir / 'GWCD4i.pseudobulk_test_heldout.h5ad'
+if not pseudobulk_path.exists():
+    print(f'Optional pseudobulk file not found; skipped: {pseudobulk_path}')
+else:
+    pseudobulk = ad.read_h5ad(pseudobulk_path, backed='r')
+    try:
+        pb_obs = pseudobulk.obs.copy()
+        # Override these if the source uses different observation column names.
+        def find_obs_column(candidates, label, required=True):
+            found = next((column for column in candidates if column in pb_obs.columns), None)
+            if found is None and required:
+                raise KeyError(
+                    f'Could not identify the pseudobulk {label} column. '
+                    f'Available .obs columns: {list(pb_obs.columns)}. '
+                    f'Add the source column name to the candidate list in this cell.'
+                )
+            return found
+
+        target_col = find_obs_column(
+            ['target_contrast', 'target', 'perturbation', 'gene_target', 'target_gene'], 'target'
+        )
+        condition_col = find_obs_column(
+            ['culture_condition', 'condition', 'stimulus', 'condition_name'], 'condition'
+        )
+        donor_col = find_obs_column(['donor', 'donor_id', 'donor_name'], 'donor', required=False)
+        guide_col = find_obs_column(['guide', 'guide_id', 'sgRNA', 'sgrna'], 'guide', required=False)
+        control_col = find_obs_column(
+            ['is_non_targeting', 'non_targeting', 'is_control', 'control_type', 'control'],
+            'control', required=False
+        )
+
+        def normalize_id(values):
+            return (values.astype('string').str.strip().str.replace(r'\.\d+$', '', regex=True))
+
+        pb_target_ids = normalize_id(pb_obs[target_col])
+        pb_conditions = pb_obs[condition_col].astype('string').str.strip()
+        selected_mask = pb_target_ids.isin(benchmark_targets)
+        if control_col is not None:
+            control_values = pb_obs[control_col]
+            if pd.api.types.is_bool_dtype(control_values):
+                control_mask = control_values.fillna(False).astype(bool)
+            else:
+                control_text = control_values.astype('string').str.strip().str.lower()
+                control_mask = control_text.isin({'true', '1', 'yes', 'ntc', 'non-targeting', 'non_targeting', 'control'})
+        else:
+            control_mask = pb_target_ids.astype('string').str.lower().str.contains(
+                r'(^|[^a-z])ntc([^a-z]|$)|non[-_ ]?target|scrambl|^control$', regex=True, na=False
+            )
+        control_mask = pd.Series(control_mask, index=pb_obs.index).fillna(False).astype(bool)
+        condition_mask = pb_conditions.isin(conditions)
+        keep_mask = (selected_mask | control_mask) & condition_mask
+        selected_present = set(pb_target_ids[selected_mask & condition_mask].dropna())
+        missing_targets = sorted(set(benchmark_targets) - selected_present)
+        if missing_targets:
+            raise ValueError(
+                f'{len(missing_targets)} selected targets were not found in pseudobulk .obs[{target_col!r}]. '
+                f'Examples: {missing_targets[:10]}'
+            )
+        target_condition_table = pd.DataFrame({
+            'target_contrast': pb_target_ids[selected_mask & condition_mask].to_numpy(),
+            'culture_condition': pb_conditions[selected_mask & condition_mask].to_numpy(),
+        })
+        missing_target_conditions = [
+            (target_id, condition)
+            for target_id in benchmark_targets
+            for condition in conditions
+            if not ((target_condition_table['target_contrast'] == target_id)
+                    & (target_condition_table['culture_condition'] == condition)).any()
+        ]
+        if missing_target_conditions:
+            raise ValueError(
+                f'{len(missing_target_conditions)} selected target-condition pairs are missing from the pseudobulk file. '
+                f'Examples: {missing_target_conditions[:10]}'
+            )
+        if not control_mask[condition_mask].any():
+            raise ValueError(
+                'No non-targeting controls were identified in pseudobulk .obs. '
+                'Add the correct control metadata column to control_col candidates or control labels.'
+            )
+        row_positions = np.flatnonzero(keep_mask.to_numpy())
+        control_positions = np.flatnonzero((keep_mask & control_mask).to_numpy())
+        if len(row_positions) == 0:
+            raise ValueError('No pseudobulk rows match selected targets, controls, and requested conditions.')
+
+        # Use raw count-like data for the well-measured gene ranking when available.
+        count_layer_candidates = ['counts', 'raw_counts', 'count', 'raw']
+        count_layer = next((name for name in count_layer_candidates if name in pseudobulk.layers), None)
+        matrix_layer = count_layer
+        matrix_label = f'layer:{count_layer}' if count_layer else 'X'
+        if matrix_layer is None and pseudobulk.X is None:
+            raise ValueError('Pseudobulk .X is empty and no count-like layer was found.')
+
+        # Reuse the training-selected response-gene panel so counts and LFCs align.
+        if 'gene_ids' in pseudobulk.var:
+            pb_gene_ids = pseudobulk.var['gene_ids'].astype('string').str.strip().str.replace(r'\.\d+$', '', regex=True)
+        else:
+            pb_gene_ids = pd.Series(pseudobulk.var_names.astype(str)).astype('string').str.strip().str.replace(r'\.\d+$', '', regex=True)
+        pb_gene_to_position = {}
+        for position, gene_id in enumerate(pb_gene_ids):
+            if pd.notna(gene_id) and gene_id not in pb_gene_to_position:
+                pb_gene_to_position[str(gene_id)] = position
+        shared_response_gene_ids = [gene_id for gene_id in response_gene_ids.astype(str) if gene_id in pb_gene_to_position]
+        if not shared_response_gene_ids:
+            raise ValueError('No training-selected response genes match the pseudobulk gene identifiers.')
+        selected_gene_positions = np.array(sorted(pb_gene_to_position[gene_id] for gene_id in shared_response_gene_ids), dtype=int)
+        n_response_genes = len(selected_gene_positions)
+
+        # Control counts are summarized for provenance only; they do not select genes.
+        gene_totals = np.zeros(n_response_genes, dtype=np.float64)
+        chunk_size = 1024
+        control_view = pseudobulk[control_positions, selected_gene_positions]
+        for start in range(0, n_response_genes, chunk_size):
+            stop = min(start + chunk_size, n_response_genes)
+            block = control_view.layers[matrix_layer][:, start:stop] if matrix_layer else control_view.X[:, start:stop]
+            gene_totals[start:stop] = np.asarray(block.sum(axis=0)).reshape(-1)
+
+        pseudobulk_subset = pseudobulk[row_positions, selected_gene_positions].to_memory()
+        subset_obs = pseudobulk_subset.obs
+        subset_target_ids = normalize_id(subset_obs[target_col])
+        subset_is_control = control_mask.iloc[row_positions].to_numpy()
+        subset_obs['benchmark_split'] = subset_target_ids.map(target_splits).fillna('control').astype(str)
+        subset_obs['is_non_targeting_control'] = subset_is_control
+        pseudobulk_subset.obs = subset_obs
+        pseudobulk_subset.var['control_total_counts'] = gene_totals
+        selected_pb_gene_ids = pb_gene_ids.iloc[selected_gene_positions].astype(str).to_numpy()
+        response_gene_order = {gene_id: order for order, gene_id in enumerate(response_gene_ids.astype(str))}
+        pseudobulk_subset.var['response_gene_order'] = [response_gene_order.get(gene_id, -1) for gene_id in selected_pb_gene_ids]
+        pseudobulk_train_validation = pseudobulk_subset[
+            pseudobulk_subset.obs['benchmark_split'].isin(['train', 'validation', 'control'])
+        ].copy()
+        pseudobulk_test = pseudobulk_subset[pseudobulk_subset.obs['benchmark_split'].isin(['test', 'control'])].copy()
+        pseudobulk_train_validation.write_h5ad(pseudobulk_out, compression='gzip')
+        pseudobulk_test.write_h5ad(pseudobulk_test_out, compression='gzip')
+
+        observed_conditions = sorted(pb_conditions.iloc[row_positions].dropna().unique().tolist())
+        observed_donors = sorted(pb_obs[donor_col].iloc[row_positions].dropna().astype(str).unique().tolist()) if donor_col else []
+        observed_guides = sorted(pb_obs[guide_col].iloc[row_positions].dropna().astype(str).unique().tolist()) if guide_col else []
+        manifest['pseudobulk_subset'] = {
+            'source_file': pseudobulk_path.name,
+            'output_file': pseudobulk_out.name,
+            'heldout_test_file': pseudobulk_test_out.name,
+            'shape': list(pseudobulk_subset.shape),
+            'target_column': target_col,
+            'condition_column': condition_col,
+            'donor_column': donor_col,
+            'guide_column': guide_col,
+            'control_column': control_col,
+            'conditions_present': observed_conditions,
+            'donors_present': observed_donors,
+            'guides_present': observed_guides,
+            'selected_targets': len(selected_present),
+            'control_rows': int(control_mask.iloc[row_positions].sum()),
+            'matrix_used_for_control_count_summary': matrix_label,
+            'feature_panel': 'shared response genes selected from training DE rows only; control counts are recorded but do not select genes',
+            'response_gene_count': int(n_response_genes),
+            'kept_all_matching_rows': True,
+        }
+        manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
+        print(f'Saved train/validation pseudobulk to {pseudobulk_out} ({pseudobulk_train_validation.n_obs} rows)')
+        print(f'Saved held-out test pseudobulk separately to {pseudobulk_test_out} ({pseudobulk_test.n_obs} rows)')
+        print(f'Conditions retained: {observed_conditions}; donors: {len(observed_donors)}; guides: {len(observed_guides)}')
+    finally:
+        pseudobulk.file.close()
+
+------------------
+
+
+[0;31m---------------------------------------------------------------------------[0m
+[0;31mKeyError[0m                                  Traceback (most recent call last)
+Cell [0;32mIn[6], line 23[0m
+[1;32m     16[0m         [38;5;28;01mraise[39;00m [38;5;167;01mKeyError[39;00m(
+[1;32m     17[0m             [38;5;124mf[39m[38;5;124m'[39m[38;5;124mCould not identify the pseudobulk [39m[38;5;132;01m{[39;00mlabel[38;5;132;01m}[39;00m[38;5;124m column. [39m[38;5;124m'[39m
+[1;32m     18[0m             [38;5;124mf[39m[38;5;124m'[39m[38;5;124mAvailable .obs columns: [39m[38;5;132;01m{[39;00m[38;5;28mlist[39m(pb_obs[38;5;241m.[39mcolumns)[38;5;132;01m}[39;00m[38;5;124m. [39m[38;5;124m'[39m
+[1;32m     19[0m             [38;5;124mf[39m[38;5;124m'[39m[38;5;124mAdd the source column name to the candidate list in this cell.[39m[38;5;124m'[39m
+[1;32m     20[0m         )
+[1;32m     21[0m     [38;5;28;01mreturn[39;00m found
+[0;32m---> 23[0m target_col [38;5;241m=[39m [43mfind_obs_column[49m[43m([49m
+[1;32m     24[0m [43m    [49m[43m[[49m[38;5;124;43m'[39;49m[38;5;124;43mtarget_contrast[39;49m[38;5;124;43m'[39;49m[43m,[49m[43m [49m[38;5;124;43m'[39;49m[38;5;124;43mtarget[39;49m[38;5;124;43m'[39;49m[43m,[49m[43m [49m[38;5;124;43m'[39;49m[38;5;124;43mperturbation[39;49m[38;5;124;43m'[39;49m[43m,[49m[43m [49m[38;5;124;43m'[39;49m[38;5;124;43mgene_target[39;49m[38;5;124;43m'[39;49m[43m,[49m[43m [49m[38;5;124;43m'[39;49m[38;5;124;43mtarget_gene[39;49m[38;5;124;43m'[39;49m[43m][49m[43m,[49m[43m [49m[38;5;124;43m'[39;49m[38;5;124;43mtarget[39;49m[38;5;124;43m'[39;49m
+[1;32m     25[0m [43m[49m[43m)[49m
+[1;32m     26[0m condition_col [38;5;241m=[39m find_obs_column(
+[1;32m     27[0m     [[38;5;124m'[39m[38;5;124mculture_condition[39m[38;5;124m'[39m, [38;5;124m'[39m[38;5;124mcondition[39m[38;5;124m'[39m, [38;5;124m'[39m[38;5;124mstimulus[39m[38;5;124m'[39m, [38;5;124m'[39m[38;5;124mcondition_name[39m[38;5;124m'[39m], [38;5;124m'[39m[38;5;124mcondition[39m[38;5;124m'[39m
+[1;32m     28[0m )
+[1;32m     29[0m donor_col [38;5;241m=[39m find_obs_column([[38;5;124m'[39m[38;5;124mdonor[39m[38;5;124m'[39m, [38;5;124m'[39m[38;5;124mdonor_id[39m[38;5;124m'[39m, [38;5;124m'[39m[38;5;124mdonor_name[39m[38;5;124m'[39m], [38;5;124m'[39m[38;5;124mdonor[39m[38;5;124m'[39m, required[38;5;241m=[39m[38;5;28;01mFalse[39;00m)
+
+Cell [0;32mIn[6], line 16[0m, in [0;36mfind_obs_column[0;34m(candidates, label, required)[0m
+[1;32m     14[0m found [38;5;241m=[39m [38;5;28mnext[39m((column [38;5;28;01mfor[39;00m column [38;5;129;01min[39;00m candidates [38;5;28;01mif[39;00m column [38;5;129;01min[39;00m pb_obs[38;5;241m.[39mcolumns), [38;5;28;01mNone[39;00m)
+[1;32m     15[0m [38;5;28;01mif[39;00m found [38;5;129;01mis[39;00m [38;5;28;01mNone[39;00m [38;5;129;01mand[39;00m required:
+[0;32m---> 16[0m     [38;5;28;01mraise[39;00m [38;5;167;01mKeyError[39;00m(
+[1;32m     17[0m         [38;5;124mf[39m[38;5;124m'[39m[38;5;124mCould not identify the pseudobulk [39m[38;5;132;01m{[39;00mlabel[38;5;132;01m}[39;00m[38;5;124m column. [39m[38;5;124m'[39m
+[1;32m     18[0m         [38;5;124mf[39m[38;5;124m'[39m[38;5;124mAvailable .obs columns: [39m[38;5;132;01m{[39;00m[38;5;28mlist[39m(pb_obs[38;5;241m.[39mcolumns)[38;5;132;01m}[39;00m[38;5;124m. [39m[38;5;124m'[39m
+[1;32m     19[0m         [38;5;124mf[39m[38;5;124m'[39m[38;5;124mAdd the source column name to the candidate list in this cell.[39m[38;5;124m'[39m
+[1;32m     20[0m     )
+[1;32m     21[0m [38;5;28;01mreturn[39;00m found
+
+[0;31mKeyError[0m: "Could not identify the pseudobulk target column. Available .obs columns: ['10xrun_id', 'donor_id', 'culture_condition', 'guide_id', 'perturbed_gene_name', 'perturbed_gene_id', 'guide_type', 'n_cells', 'total_counts', 'keep_min_cells', 'keep_effective_guides', 'keep_total_counts', 'keep_for_DE', 'keep_test_genes', 'log10_n_cells']. Add the source column name to the candidate list in this cell."
+

@@ -1,0 +1,69 @@
+{
+  "seed": 20261121,
+  "eligible_pool_size": 6773,
+  "selected_target_count": 300,
+  "split_counts": {
+    "train": 210,
+    "validation": 45,
+    "test": 45
+  },
+  "split_fractions": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "selection": "uniform random sample from core-QC and embedding-covered target pool; no response stratification",
+  "response_scores": "training targets only; mean downstream count and across-condition SD are proxies, not pathway scores",
+  "test_response_policy": "exclude from model fitting, tuning, and calibration; analyze only after final evaluation",
+  "qc_eligibility_uses_response_summary": true,
+  "qc_response_fields": [
+    "ontarget_significant",
+    "n_downstream"
+  ],
+  "cluster_extraction_plan": {
+    "conditions": [
+      "Rest",
+      "Stim8hr",
+      "Stim48hr"
+    ],
+    "donors": "all four donors",
+    "guides": "retain both guides where available; preserve guide identity",
+    "controls": "include non-targeting controls",
+    "response_genes": "approximately 1000\u20132000 well-measured genes",
+    "measurements": "raw pseudobulk counts with target, condition, donor, guide, and replicate metadata",
+    "replicates": "retain available replicates; account for unequal precision in modeling rather than discarding replicates",
+    "separate_target_artifacts": [
+      "gene_embeddings.h5ad",
+      "perturbation_metadata.csv"
+    ]
+  },
+  "responses": {
+    "source_file": "GWCD4i.DE_stats.h5ad",
+    "output_file": "responses.h5ad",
+    "shape": [
+      900,
+      1500
+    ],
+    "X": "log2 fold changes from source layer log_fc",
+    "layers_preserved": [
+      "adj_p_value",
+      "baseMean",
+      "lfcSE",
+      "log_fc",
+      "p_value",
+      "zscore"
+    ],
+    "response_gene_file": "response_genes.csv",
+    "response_gene_count": 1500,
+    "gene_panel_selection": "training rows only: finite log_fc coverage, then variance",
+    "test_rows_included": true,
+    "test_use_policy": "final evaluation only; exclude from fitting, tuning, and calibration"
+  },
+  "artifacts": {
+    "responses": "responses.h5ad",
+    "gene_embeddings": "gene_embeddings.h5ad",
+    "perturbation_metadata": "perturbation_metadata.csv",
+    "splits": "splits.csv",
+    "response_genes": "response_genes.csv"
+  }
+}

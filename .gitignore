@@ -222,3 +222,6 @@ __marimo__/
 
 # raw data
 data/raw/*
+
+notebooks/project_data/*
+*.tar.gz
