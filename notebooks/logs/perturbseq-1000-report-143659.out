@@ -1,0 +1,88 @@
+                                                           mean       std
+protocol        training_size model                                      
+cluster_holdout 700           A                        0.449874  0.012227
+                              B                        0.449983  0.011890
+                              C                        0.436811  0.011743
+                              D                        0.436914  0.011370
+                              training_condition_mean  0.436802  0.011851
+                              training_mean            0.449884  0.012304
+                              zero_response            0.606185  0.019302
+random_holdout  700           A                        0.448332  0.010181
+                              B                        0.448337  0.010179
+                              C                        0.435714  0.010205
+                              D                        0.435700  0.010202
+                              training_condition_mean  0.435694  0.010190
+                              training_mean            0.448329  0.010164
+                              zero_response            0.597325  0.009308
+training_size   25            A                        0.452410  0.011587
+                              B                        0.452421  0.011705
+                              C                        0.443786  0.011633
+                              D                        0.443816  0.011761
+                              training_condition_mean  0.443789  0.011611
+                              training_mean            0.452417  0.011568
+                              zero_response            0.597325  0.009308
+                50            A                        0.450281  0.010100
+                              B                        0.450249  0.010143
+                              C                        0.439764  0.009838
+                              D                        0.439662  0.009974
+                              training_condition_mean  0.439758  0.009796
+                              training_mean            0.450345  0.009971
+                              zero_response            0.597325  0.009308
+                100           A                        0.449086  0.010112
+                              B                        0.449136  0.010164
+                              C                        0.437348  0.010072
+                              D                        0.437292  0.010147
+                              training_condition_mean  0.437351  0.010047
+                              training_mean            0.449091  0.010088
+                              zero_response            0.597325  0.009308
+                150           A                        0.448898  0.010045
+                              B                        0.448888  0.010056
+                              C                        0.436755  0.010046
+                              D                        0.436797  0.010050
+                              training_condition_mean  0.436762  0.010027
+                              training_mean            0.448866  0.010029
+                              zero_response            0.597325  0.009308
+                700           A                        0.448332  0.010181
+                              B                        0.448337  0.010179
+                              C                        0.435714  0.010205
+                              D                        0.435700  0.010202
+                              training_condition_mean  0.435694  0.010190
+                              training_mean            0.448329  0.010164
+                              zero_response            0.597325  0.009308
+Saved combined results and figures in /home/jwinchel/modsim-perturb/cmu-modeling-final-project/results/perturbseq_protocols_pca32_1000
+Audited cluster_00
+Audited cluster_01
+Audited cluster_02
+Audited cluster_03
+Audited cluster_04
+Audited random_00
+Audited random_01
+Audited random_02
+Audited random_03
+Audited random_04
+Audited learning_00_n025
+Audited learning_00_n050
+Audited learning_00_n100
+Audited learning_00_n150
+Audited learning_00_n700
+Audited learning_01_n025
+Audited learning_01_n050
+Audited learning_01_n100
+Audited learning_01_n150
+Audited learning_01_n700
+Audited learning_02_n025
+Audited learning_02_n050
+Audited learning_02_n100
+Audited learning_02_n150
+Audited learning_02_n700
+Audited learning_03_n025
+Audited learning_03_n050
+Audited learning_03_n100
+Audited learning_03_n150
+Audited learning_03_n700
+Audited learning_04_n025
+Audited learning_04_n050
+Audited learning_04_n100
+Audited learning_04_n150
+Audited learning_04_n700
+Saved 8 figure pairs and audited tables under /home/jwinchel/modsim-perturb/cmu-modeling-final-project/figures/presentation_summary_1000

@@ -1,0 +1,7 @@
+protocol,category,n_unique_test_perturbations,n_target_appearances
+cluster_holdout,high,14,33
+cluster_holdout,low,54,132
+cluster_holdout,medium,11,25
+random_holdout,high,36,47
+random_holdout,low,76,107
+random_holdout,medium,30,36

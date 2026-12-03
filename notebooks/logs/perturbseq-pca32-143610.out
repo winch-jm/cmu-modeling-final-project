@@ -1,0 +1,32 @@
+PCA: 210 training targets, 1536 -> 32 inputs; explained variance 69.136%
+Responses: 5720 donor/guide replicates -> 765 target-condition profiles, 1500 response genes; train=630, validation=135
+Completed A/B ridge strength 0.0001
+Completed A/B ridge strength 0.001
+Completed A/B ridge strength 0.01
+Completed A/B ridge strength 0.1
+Completed A/B ridge strength 1
+Completed A/B ridge strength 10
+Completed A/B ridge strength 100
+Completed C/D ridge strength 0.0001
+Completed C/D ridge strength 0.001
+Completed C/D ridge strength 0.01
+Completed C/D ridge strength 0.1
+Completed C/D ridge strength 1
+Completed C/D ridge strength 10
+Completed C/D ridge strength 100
+Selected A: ridge=100, response rank=None, validation RMSE=0.434272
+Selected B: ridge=100, response rank=8, validation RMSE=0.434268
+Selected C: ridge=100, response rank=None, validation RMSE=0.421577
+Selected D: ridge=100, response rank=8, validation RMSE=0.421571
+
+Validation metrics (used for hyperparameter selection, not final held-out test scores):
+                  model     rmse      mae  mean_profile_pearson
+                      A 0.434272 0.323946              0.412114
+                      B 0.434268 0.323944              0.412136
+                      C 0.421577 0.316064              0.468971
+                      D 0.421571 0.316061              0.469000
+          zero_response 0.578297 0.431508                   NaN
+          training_mean 0.434249 0.323939              0.412140
+training_condition_mean 0.421553 0.316054              0.468995
+
+Saved models, PCA, responses, and validation predictions to /home/jwinchel/modsim-perturb/cmu-modeling-final-project/results/pseudobulk_pca32

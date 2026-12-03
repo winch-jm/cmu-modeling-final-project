@@ -1,0 +1,366 @@
+[NbConvertApp] Converting notebook SubsetPerturbSEQ.ipynb to notebook
+Traceback (most recent call last):
+  File "/home/jwinchel/miniconda3/envs/rctd/bin/jupyter-nbconvert", line 7, in <module>
+    sys.exit(main())
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/jupyter_core/application.py", line 284, in launch_instance
+    super().launch_instance(argv=argv, **kwargs)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/traitlets/config/application.py", line 1080, in launch_instance
+    app.start()
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 420, in start
+    self.convert_notebooks()
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 597, in convert_notebooks
+    self.convert_single_notebook(notebook_filename)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 563, in convert_single_notebook
+    output, resources = self.export_single_notebook(
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/nbconvertapp.py", line 487, in export_single_notebook
+    output, resources = self.exporter.from_filename(
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 201, in from_filename
+    return self.from_file(f, resources=resources, **kw)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 220, in from_file
+    return self.from_notebook_node(
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/notebook.py", line 36, in from_notebook_node
+    nb_copy, resources = super().from_notebook_node(nb, resources, **kw)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 154, in from_notebook_node
+    nb_copy, resources = self._preprocess(nb_copy, resources)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/exporters/exporter.py", line 353, in _preprocess
+    nbc, resc = preprocessor(nbc, resc)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/preprocessors/base.py", line 48, in __call__
+    return self.preprocess(nb, resources)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/preprocessors/execute.py", line 103, in preprocess
+    self.preprocess_cell(cell, resources, index)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbconvert/preprocessors/execute.py", line 124, in preprocess_cell
+    cell = self.execute_cell(cell, index, store_history=True)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/jupyter_core/utils/__init__.py", line 165, in wrapped
+    return loop.run_until_complete(inner)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/asyncio/base_events.py", line 649, in run_until_complete
+    return future.result()
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbclient/client.py", line 1062, in async_execute_cell
+    await self._check_raise_for_error(cell, cell_index, exec_reply)
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/nbclient/client.py", line 918, in _check_raise_for_error
+    raise CellExecutionError.from_cell_and_msg(cell, exec_reply_content)
+nbclient.exceptions.CellExecutionError: An error occurred while executing the following cell:
+------------------
+# Cluster all genes, map direct GO:BP terms to generic GO Slim, and define the eligible sampling pool.
+import scanpy as sc
+import urllib.request
+from mygene import MyGeneInfo
+
+benchmark_seed = 20261121
+leiden_neighbors = 30
+leiden_resolution = 0.2
+leiden_pca_components = min(50, embedding.n_vars - 1, embedding.n_obs - 1)
+
+# Use a low-rank representation of the original embedding to make the all-gene graph tractable.
+sc.pp.pca(embedding, n_comps=leiden_pca_components, svd_solver='randomized', random_state=benchmark_seed)
+sc.pp.neighbors(
+    embedding,
+    n_neighbors=min(leiden_neighbors, embedding.n_obs - 1),
+    use_rep='X_pca', metric='cosine', random_state=benchmark_seed,
+)
+sc.tl.leiden(
+    embedding, resolution=leiden_resolution,
+    key_added='leiden_cluster', random_state=benchmark_seed,
+)
+embedding.obs['leiden_cluster'] = embedding.obs['leiden_cluster'].astype('string')
+# Keep the labels, not the full all-gene neighbor graph.
+embedding.obsp.clear()
+embedding.uns.pop('neighbors', None)
+
+# Use the official GO basic ontology and generic GO Slim subset for ancestor mapping.
+annotation_dir = Path.cwd() / 'qc_subset_go_bp'
+reference_dir = annotation_dir / 'reference'
+reference_dir.mkdir(parents=True, exist_ok=True)
+go_basic_path = reference_dir / 'go-basic.obo'
+go_slim_path = reference_dir / 'goslim_generic.obo'
+for url, path in [
+    ('https://current.geneontology.org/ontology/go-basic.obo', go_basic_path),
+    ('https://current.geneontology.org/ontology/subsets/goslim_generic.obo', go_slim_path),
+]:
+    if not path.exists():
+        print(f'Downloading {url}')
+        urllib.request.urlretrieve(url, path)
+
+def parse_obo(path):
+    """Read GO term names, namespaces, alternate IDs, and is_a/part_of parents."""
+    terms = {}
+    record = None
+    def save_record(item):
+        if item and item.get('id') and not item.get('obsolete', False):
+            terms[item['id']] = item
+    with path.open() as handle:
+        for line in handle:
+            line = line.strip()
+            if line == '[Term]':
+                save_record(record)
+                record = {'parents': [], 'alt_ids': [], 'obsolete': False}
+            elif line.startswith('['):
+                save_record(record)
+                record = None
+            elif record is not None:
+                if line.startswith('id: '):
+                    record['id'] = line[4:]
+                elif line.startswith('name: '):
+                    record['name'] = line[6:]
+                elif line.startswith('namespace: '):
+                    record['namespace'] = line[11:]
+                elif line.startswith('alt_id: '):
+                    record['alt_ids'].append(line[8:])
+                elif line.startswith('is_a: '):
+                    record['parents'].append(line[6:].split(' ! ')[0])
+                elif line.startswith('relationship: part_of '):
+                    record['parents'].append(line[len('relationship: part_of '):].split(' ! ')[0])
+                elif line == 'is_obsolete: true':
+                    record['obsolete'] = True
+    save_record(record)
+    return terms
+
+go_terms = parse_obo(go_basic_path)
+go_alt_ids = {
+    alt_id: term_id for term_id, record in go_terms.items()
+    for alt_id in record['alt_ids']
+}
+go_slim_terms = parse_obo(go_slim_path)
+go_slim_bp_ids = {
+    term_id for term_id, record in go_slim_terms.items()
+    if record.get('namespace') == 'biological_process'
+}
+if not go_slim_bp_ids:
+    raise ValueError(f'No biological-process terms found in {go_slim_path}')
+
+def generic_bp_slim_ancestors(go_id):
+    """Return generic GO Slim BP ancestors using is_a and part_of edges."""
+    start = go_alt_ids.get(str(go_id), str(go_id))
+    pending = [start]
+    visited = set()
+    mapped = set()
+    while pending:
+        term_id = pending.pop()
+        if term_id in visited:
+            continue
+        visited.add(term_id)
+        record = go_terms.get(term_id)
+        if record is None or record.get('namespace') != 'biological_process':
+            continue
+        if term_id in go_slim_bp_ids:
+            mapped.add(term_id)
+        pending.extend(record['parents'])
+    return mapped
+
+# Query all core-QC targets. The core QC criteria below are unchanged.
+core_qc_targets = sorted(set(qc_decisions.loc[qc_decisions['passes_core_qc'], 'target_contrast'].dropna().astype(str)))
+mygene_client = MyGeneInfo()
+mygene_hits = mygene_client.querymany(
+    core_qc_targets,
+    scopes='ensemblgene', fields='symbol,go.BP', species='human',
+    as_dataframe=False, verbose=False,
+)
+go_records = []
+mygene_symbols = {}
+for hit in mygene_hits:
+    query_id = str(hit.get('query', '')).strip().split('.')[0]
+    if not query_id or hit.get('notfound'):
+        continue
+    if hit.get('symbol'):
+        mygene_symbols[query_id] = hit['symbol']
+    go_block = hit.get('go', {})
+    bp_terms = go_block.get('BP') if isinstance(go_block, dict) else None
+    if bp_terms is None:
+        bp_terms = hit.get('go.BP', [])
+    if isinstance(bp_terms, dict):
+        bp_terms = [bp_terms]
+    for bp in bp_terms or []:
+        if isinstance(bp, dict) and (bp.get('id') or bp.get('term')):
+            go_records.append({
+                'target_contrast': query_id,
+                'mygene_symbol': hit.get('symbol'),
+                'go_id': bp.get('id'),
+                'go_bp_term': bp.get('term'),
+                'evidence': bp.get('evidence'),
+            })
+go_bp_annotations = pd.DataFrame(
+    go_records, columns=['target_contrast', 'mygene_symbol', 'go_id', 'go_bp_term', 'evidence'],
+)
+if not go_bp_annotations.empty:
+    go_bp_annotations = go_bp_annotations.groupby(
+        ['target_contrast', 'mygene_symbol', 'go_id', 'go_bp_term'],
+        as_index=False, dropna=False,
+    ).agg(evidence=('evidence', lambda values: '; '.join(sorted(set(values.dropna().astype(str))))))
+
+# Summarize original detailed BP annotations and mapped generic GO Slim categories per target.
+qc_go_summary = pd.DataFrame({'target_contrast': core_qc_targets})
+qc_go_summary['mygene_symbol'] = qc_go_summary['target_contrast'].map(mygene_symbols)
+slim_by_target = {}
+if not go_bp_annotations.empty:
+    term_summary = go_bp_annotations.groupby('target_contrast').agg(
+        go_bp_term_count=('go_id', 'nunique'),
+        go_bp_terms=('go_bp_term', lambda values: '; '.join(sorted(set(values.dropna())))),
+    ).reset_index()
+    qc_go_summary = qc_go_summary.merge(term_summary, on='target_contrast', how='left')
+    for target_id, target_terms in go_bp_annotations.groupby('target_contrast')['go_id']:
+        slim_ids = set()
+        for go_id in target_terms.dropna().astype(str).unique():
+            slim_ids.update(generic_bp_slim_ancestors(go_id))
+        slim_by_target[target_id] = slim_ids
+else:
+    qc_go_summary['go_bp_term_count'] = 0
+    qc_go_summary['go_bp_terms'] = ''
+qc_go_summary['go_bp_term_count'] = qc_go_summary['go_bp_term_count'].fillna(0).astype(int)
+qc_go_summary['go_bp_terms'] = qc_go_summary['go_bp_terms'].fillna('')
+qc_go_summary['mygene_status'] = np.where(
+    qc_go_summary['mygene_symbol'].notna(),
+    np.where(qc_go_summary['go_bp_term_count'].gt(0), 'annotated', 'mapped; no GO:BP terms'),
+    'not mapped by MyGene',
+)
+qc_go_summary['go_bp_slim_ids'] = qc_go_summary['target_contrast'].map(
+    lambda target_id: '; '.join(sorted(slim_by_target.get(target_id, set())))
+)
+qc_go_summary['go_bp_slim_term_count'] = qc_go_summary['target_contrast'].map(
+    lambda target_id: len(slim_by_target.get(target_id, set()))
+).astype(int)
+qc_go_summary['go_bp_slim_terms'] = qc_go_summary['target_contrast'].map(
+    lambda target_id: '; '.join(
+        f'{term_id} {go_slim_terms[term_id].get("name", "")}'.strip()
+        for term_id in sorted(slim_by_target.get(target_id, set()))
+    )
+)
+cluster_by_id = (embedding.obs[['ensembl_gene_id', 'leiden_cluster']]
+                 .drop_duplicates('ensembl_gene_id')
+                 .set_index('ensembl_gene_id')['leiden_cluster'])
+qc_go_summary['leiden_cluster'] = qc_go_summary['target_contrast'].map(cluster_by_id)
+qc_go_summary['de_gene_mean_count'] = qc_go_summary['target_contrast'].map(
+    qc_decisions.set_index('target_contrast')['mean_n_downstream']
+)
+
+# Require core QC plus at least one detailed GO:BP annotation and one mapped generic slim BP term.
+qc_go_summary['has_go_bp_annotation'] = (
+    qc_go_summary['go_bp_term_count'].gt(0) & qc_go_summary['go_bp_slim_term_count'].gt(0)
+)
+qc_decisions = qc_decisions.merge(
+    qc_go_summary.drop(columns=['mygene_symbol']).drop_duplicates('target_contrast'),
+    on='target_contrast', how='left', validate='one_to_one',
+)
+qc_decisions['has_go_bp_annotation'] = qc_decisions['has_go_bp_annotation'].fillna(False)
+
+sampling_pool_mask = (
+    qc_decisions['passes_core_qc'] & qc_decisions['has_go_bp_annotation']
+    & qc_decisions['leiden_cluster'].notna()
+)
+def make_quantile_bins(values, prefix, max_bins=4):
+    """Create reproducible quantile bins, dropping duplicate cut points if counts tie."""
+    numeric = pd.to_numeric(values, errors='coerce')
+    result = pd.Series(pd.NA, index=numeric.index, dtype='string')
+    valid = numeric.dropna()
+    if valid.empty:
+        return result, []
+    unique_count = int(valid.nunique())
+    if unique_count <= 1:
+        result.loc[valid.index] = f'{prefix}1'
+        return result, [float(valid.min()), float(valid.max())]
+    _, edges = pd.qcut(valid, q=min(max_bins, unique_count), retbins=True, duplicates='drop')
+    codes = pd.cut(valid, bins=edges, labels=False, include_lowest=True)
+    n_bins = len(edges) - 1
+    result.loc[valid.index] = codes.map(lambda code: f'{prefix}{int(code) + 1}').astype('string')
+    return result, [float(edge) for edge in edges]
+
+# Retain both possible second-level bins; the sampling cell selects which one to use.
+qc_decisions['go_bp_slim_term_count_bin'] = pd.Series(pd.NA, index=qc_decisions.index, dtype='string')
+qc_decisions['de_gene_count_bin'] = pd.Series(pd.NA, index=qc_decisions.index, dtype='string')
+qc_decisions.loc[sampling_pool_mask, 'go_bp_slim_term_count_bin'], slim_count_edges = make_quantile_bins(
+    qc_decisions.loc[sampling_pool_mask, 'go_bp_slim_term_count'], 'GOSLIM_Q'
+)
+qc_decisions.loc[sampling_pool_mask, 'de_gene_count_bin'], de_count_edges = make_quantile_bins(
+    qc_decisions.loc[sampling_pool_mask, 'mean_n_downstream'], 'DE_Q'
+)
+qc_go_summary = qc_go_summary.merge(
+    qc_decisions[['target_contrast', 'go_bp_slim_term_count_bin', 'de_gene_count_bin']],
+    on='target_contrast', how='left', validate='one_to_one',
+)
+
+benchmark_dir = Path.cwd() / 'project_data'
+benchmark_dir.mkdir(parents=True, exist_ok=True)
+annotation_dir.mkdir(parents=True, exist_ok=True)
+qc_go_summary.to_csv(annotation_dir / 'qc_targets_go_bp_summary.csv', index=False)
+go_bp_annotations.to_csv(annotation_dir / 'qc_targets_go_bp_terms.csv', index=False)
+embedding.obs[['ensembl_gene_id', 'leiden_cluster']].to_csv(
+    benchmark_dir / 'all_gene_leiden_clusters.csv', index=False
+)
+print(f'Leiden clusters computed for all {embedding.n_obs} embedded genes: '
+      f'{embedding.obs["leiden_cluster"].nunique()} clusters')
+print(f'Core-QC targets: {len(core_qc_targets)}; with generic GO Slim BP categories: '
+      f'{int(qc_go_summary["has_go_bp_annotation"].sum())}; eligible for sampling: {int(sampling_pool_mask.sum())}')
+print(f'GO Slim reference terms: {len(go_slim_bp_ids)}; annotation files cached in {reference_dir}')
+print(f'Saved all-gene Leiden labels to {benchmark_dir / "all_gene_leiden_clusters.csv"}')
+
+------------------
+
+----- stderr -----
+/tmp/ipykernel_1214247/3084044132.py:12: UserWarning: Ignoring svd_solver='randomized' and using arpack, sklearn.decomposition._pca.PCA (with sparse input) only supports dict_keys(['arpack', 'covariance_eigh']).
+  sc.pp.pca(embedding, n_comps=leiden_pca_components, svd_solver='randomized', random_state=benchmark_seed)
+----- stderr -----
+/tmp/ipykernel_1214247/3084044132.py:18: FutureWarning: In the future, the default backend for leiden will be igraph instead of leidenalg.
+
+ To achieve the future defaults please pass: flavor="igraph" and n_iterations=2.  directed must also be False to work with igraph's implementation.
+  sc.tl.leiden(
+----- stdout -----
+Downloading https://current.geneontology.org/ontology/go-basic.obo
+------------------
+
+[0;31m---------------------------------------------------------------------------[0m
+[0;31mHTTPError[0m                                 Traceback (most recent call last)
+Cell [0;32mIn[3], line 39[0m
+[1;32m     37[0m     [38;5;28;01mif[39;00m [38;5;129;01mnot[39;00m path[38;5;241m.[39mexists():
+[1;32m     38[0m         [38;5;28mprint[39m([38;5;124mf[39m[38;5;124m'[39m[38;5;124mDownloading [39m[38;5;132;01m{[39;00murl[38;5;132;01m}[39;00m[38;5;124m'[39m)
+[0;32m---> 39[0m         [43murllib[49m[38;5;241;43m.[39;49m[43mrequest[49m[38;5;241;43m.[39;49m[43murlretrieve[49m[43m([49m[43murl[49m[43m,[49m[43m [49m[43mpath[49m[43m)[49m
+[1;32m     41[0m [38;5;28;01mdef[39;00m[38;5;250m [39m[38;5;21mparse_obo[39m(path):
+[1;32m     42[0m [38;5;250m    [39m[38;5;124;03m"""Read GO term names, namespaces, alternate IDs, and is_a/part_of parents."""[39;00m
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:241[0m, in [0;36murlretrieve[0;34m(url, filename, reporthook, data)[0m
+[1;32m    224[0m [38;5;250m[39m[38;5;124;03m"""[39;00m
+[1;32m    225[0m [38;5;124;03mRetrieve a URL into a temporary location on disk.[39;00m
+[1;32m    226[0m 
+[0;32m   (...)[0m
+[1;32m    237[0m [38;5;124;03mdata file as well as the resulting HTTPMessage object.[39;00m
+[1;32m    238[0m [38;5;124;03m"""[39;00m
+[1;32m    239[0m url_type, path [38;5;241m=[39m _splittype(url)
+[0;32m--> 241[0m [38;5;28;01mwith[39;00m contextlib[38;5;241m.[39mclosing([43murlopen[49m[43m([49m[43murl[49m[43m,[49m[43m [49m[43mdata[49m[43m)[49m) [38;5;28;01mas[39;00m fp:
+[1;32m    242[0m     headers [38;5;241m=[39m fp[38;5;241m.[39minfo()
+[1;32m    244[0m     [38;5;66;03m# Just return the local path and the "headers" for file://[39;00m
+[1;32m    245[0m     [38;5;66;03m# URLs. No sense in performing a copy unless requested.[39;00m
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:216[0m, in [0;36murlopen[0;34m(url, data, timeout, cafile, capath, cadefault, context)[0m
+[1;32m    214[0m [38;5;28;01melse[39;00m:
+[1;32m    215[0m     opener [38;5;241m=[39m _opener
+[0;32m--> 216[0m [38;5;28;01mreturn[39;00m [43mopener[49m[38;5;241;43m.[39;49m[43mopen[49m[43m([49m[43murl[49m[43m,[49m[43m [49m[43mdata[49m[43m,[49m[43m [49m[43mtimeout[49m[43m)[49m
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:525[0m, in [0;36mOpenerDirector.open[0;34m(self, fullurl, data, timeout)[0m
+[1;32m    523[0m [38;5;28;01mfor[39;00m processor [38;5;129;01min[39;00m [38;5;28mself[39m[38;5;241m.[39mprocess_response[38;5;241m.[39mget(protocol, []):
+[1;32m    524[0m     meth [38;5;241m=[39m [38;5;28mgetattr[39m(processor, meth_name)
+[0;32m--> 525[0m     response [38;5;241m=[39m [43mmeth[49m[43m([49m[43mreq[49m[43m,[49m[43m [49m[43mresponse[49m[43m)[49m
+[1;32m    527[0m [38;5;28;01mreturn[39;00m response
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:634[0m, in [0;36mHTTPErrorProcessor.http_response[0;34m(self, request, response)[0m
+[1;32m    631[0m [38;5;66;03m# According to RFC 2616, "2xx" code indicates that the client's[39;00m
+[1;32m    632[0m [38;5;66;03m# request was successfully received, understood, and accepted.[39;00m
+[1;32m    633[0m [38;5;28;01mif[39;00m [38;5;129;01mnot[39;00m ([38;5;241m200[39m [38;5;241m<[39m[38;5;241m=[39m code [38;5;241m<[39m [38;5;241m300[39m):
+[0;32m--> 634[0m     response [38;5;241m=[39m [38;5;28;43mself[39;49m[38;5;241;43m.[39;49m[43mparent[49m[38;5;241;43m.[39;49m[43merror[49m[43m([49m
+[1;32m    635[0m [43m        [49m[38;5;124;43m'[39;49m[38;5;124;43mhttp[39;49m[38;5;124;43m'[39;49m[43m,[49m[43m [49m[43mrequest[49m[43m,[49m[43m [49m[43mresponse[49m[43m,[49m[43m [49m[43mcode[49m[43m,[49m[43m [49m[43mmsg[49m[43m,[49m[43m [49m[43mhdrs[49m[43m)[49m
+[1;32m    637[0m [38;5;28;01mreturn[39;00m response
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:563[0m, in [0;36mOpenerDirector.error[0;34m(self, proto, *args)[0m
+[1;32m    561[0m [38;5;28;01mif[39;00m http_err:
+[1;32m    562[0m     args [38;5;241m=[39m ([38;5;28mdict[39m, [38;5;124m'[39m[38;5;124mdefault[39m[38;5;124m'[39m, [38;5;124m'[39m[38;5;124mhttp_error_default[39m[38;5;124m'[39m) [38;5;241m+[39m orig_args
+[0;32m--> 563[0m     [38;5;28;01mreturn[39;00m [38;5;28;43mself[39;49m[38;5;241;43m.[39;49m[43m_call_chain[49m[43m([49m[38;5;241;43m*[39;49m[43margs[49m[43m)[49m
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:496[0m, in [0;36mOpenerDirector._call_chain[0;34m(self, chain, kind, meth_name, *args)[0m
+[1;32m    494[0m [38;5;28;01mfor[39;00m handler [38;5;129;01min[39;00m handlers:
+[1;32m    495[0m     func [38;5;241m=[39m [38;5;28mgetattr[39m(handler, meth_name)
+[0;32m--> 496[0m     result [38;5;241m=[39m [43mfunc[49m[43m([49m[38;5;241;43m*[39;49m[43margs[49m[43m)[49m
+[1;32m    497[0m     [38;5;28;01mif[39;00m result [38;5;129;01mis[39;00m [38;5;129;01mnot[39;00m [38;5;28;01mNone[39;00m:
+[1;32m    498[0m         [38;5;28;01mreturn[39;00m result
+
+File [0;32m~/miniconda3/envs/rctd/lib/python3.10/urllib/request.py:643[0m, in [0;36mHTTPDefaultErrorHandler.http_error_default[0;34m(self, req, fp, code, msg, hdrs)[0m
+[1;32m    642[0m [38;5;28;01mdef[39;00m[38;5;250m [39m[38;5;21mhttp_error_default[39m([38;5;28mself[39m, req, fp, code, msg, hdrs):
+[0;32m--> 643[0m     [38;5;28;01mraise[39;00m HTTPError(req[38;5;241m.[39mfull_url, code, msg, hdrs, fp)
+
+[0;31mHTTPError[0m: HTTP Error 403: Forbidden
+

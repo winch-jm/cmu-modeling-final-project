@@ -1,0 +1,16 @@
+PCA: 210 training targets, 1536 -> 32 inputs; explained variance 69.136%
+Responses: 5720 donor/guide replicates -> 765 target-condition profiles, 1500 response genes; train=630, validation=135
+Completed A/B ridge strength 0.0001
+Completed A/B ridge strength 0.001
+Completed A/B ridge strength 0.01
+Completed A/B ridge strength 0.1
+Completed A/B ridge strength 1
+Completed A/B ridge strength 10
+Completed A/B ridge strength 100
+Completed C/D ridge strength 0.0001
+Completed C/D ridge strength 0.001
+Completed C/D ridge strength 0.01
+Completed C/D ridge strength 0.1
+Completed C/D ridge strength 1
+Completed C/D ridge strength 10
+Completed C/D ridge strength 100

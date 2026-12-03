@@ -224,4 +224,8 @@ __marimo__/
 data/raw/*
 
 notebooks/project_data/*
+notebooks/project_data_*/
+# Generated pseudobulk regression fits and prediction matrices.
+results/pseudobulk_pca*/
+results/perturbseq_protocols_pca*/
 *.tar.gz

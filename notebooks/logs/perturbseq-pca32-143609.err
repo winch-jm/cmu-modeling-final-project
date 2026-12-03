@@ -1,0 +1,12 @@
+/home/jwinchel/modsim-perturb/cmu-modeling-final-project/scripts/train_perturbseq_models.py:158: FutureWarning: The default of observed=False is deprecated and will be changed to True in a future version of pandas. Pass observed=False to retain current behavior or observed=True to adopt the future default and silence this warning.
+  for target, positions in profiles.obs.loc[validation].groupby("target_contrast").indices.items():
+Traceback (most recent call last):
+  File "/home/jwinchel/modsim-perturb/cmu-modeling-final-project/scripts/train_perturbseq_models.py", line 216, in <module>
+    main()
+  File "/home/jwinchel/modsim-perturb/cmu-modeling-final-project/scripts/train_perturbseq_models.py", line 161, in main
+    **regression_metrics(truth, prediction[validation][positions])})
+  File "/home/jwinchel/modsim-perturb/cmu-modeling-final-project/scripts/perturbseq_models.py", line 341, in regression_metrics
+    variance = float(weights @ np.mean((observed - np.average(observed, axis=0, weights=weights)) ** 2, axis=1))
+  File "/home/jwinchel/miniconda3/envs/rctd/lib/python3.10/site-packages/numpy/lib/_function_base_impl.py", line 565, in average
+    raise ZeroDivisionError(
+ZeroDivisionError: Weights sum to zero, can't be normalized
