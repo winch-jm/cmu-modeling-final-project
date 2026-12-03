@@ -229,3 +229,5 @@ notebooks/project_data_*/
 results/pseudobulk_pca*/
 results/perturbseq_protocols_pca*/
 *.tar.gz
+artifacts/
+evaluation_bundle/
