@@ -1,0 +1,18 @@
+{
+  "n_targets": 1000,
+  "n_response_genes": 1500,
+  "original_runs_validated": 35,
+  "fixed_rank_model_split_evaluations_validated": 40,
+  "all_checks_passed": true,
+  "identical_model_assignments": true,
+  "whole_targets_held_out": true,
+  "missing_or_duplicated_target_condition_observations": 0,
+  "nested_subsets_verified": true,
+  "fixed_validation_test_per_parent": true,
+  "test_based_rank_or_ridge_selection": false,
+  "baseline": "training_condition_mean: weighted mean training perturbation LFC per condition",
+  "uncertainty": "sample SD across five overlapping splits/parents; not SEM or CI",
+  "original_config_sha256": "533ef860c320a122741534ef94c9c8e13b0376a6595a5f773b46eac5b3330c61",
+  "source_plan_sha256": "27d95467afbe88e7d409eecd76904ffb6a5f4d36675fb04310280ecd94db98d1",
+  "rank_plan_sha256": "5fd08d321fd5aff9d5d97c1e52cf0648769367e0b7462024cddd0fd1ac76b3af"
+}

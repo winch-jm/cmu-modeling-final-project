@@ -1,0 +1,29 @@
+{
+  "all_checks_passed": true,
+  "n_runs": 35,
+  "models": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "conditions": [
+    "Rest",
+    "Stim8hr",
+    "Stim48hr"
+  ],
+  "no_retraining": true,
+  "saved_model_inference_used_for_validation_only": true,
+  "nested_training_subsets_verified": true,
+  "lower_rmse_is_better": true,
+  "model_split_assignments_and_test_observations_identical": true,
+  "duplicate_or_missing_target_condition_observations": 0,
+  "response_gene_count": 1500,
+  "gene_panel_sha256": "d72dfa24cac5e1a737e814373c4f12f44214cd0c96c08d7d63a96d12a7335050",
+  "metric": "sqrt(weighted mean across target-condition profiles of mean squared error across all response genes)",
+  "uncertainty": "sample SD (ddof=1) across five overlapping splits; not SEM or CI and not biological replication",
+  "sources": {
+    "config": "533ef860c320a122741534ef94c9c8e13b0376a6595a5f773b46eac5b3330c61",
+    "plan": "27d95467afbe88e7d409eecd76904ffb6a5f4d36675fb04310280ecd94db98d1"
+  }
+}
