@@ -229,3 +229,12 @@ notebooks/project_data/*
 /project_data/
 /results/evaluation/
 /scGenePT_GO_BP_*.h5ad
+# macOS
+.DS_Store
+
+# Evaluation outputs
+evaluation_1000/output/
+
+# Python cache
+__pycache__/
+*.py[cod]
